@@ -1,0 +1,235 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Seller store profile and AI persuasion playbook settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "persuasionStyle": {
+          "type": "string",
+          "enum": ["consultative", "urgent_closer", "friendly_advisor", "direct_value"]
+        },
+        "greetingMessage": { "type": "string", "maxLength": 400 },
+        "maxDiscountPercent": { "type": "integer" },
+        "shippingPolicy": { "type": "string", "maxLength": 500 },
+        "returnPolicy": { "type": "string", "maxLength": 500 },
+        "customInstructions": { "type": "string", "maxLength": 1200 },
+        "seededDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "storeName",
+        "sellerName",
+        "currency",
+        "persuasionStyle",
+        "greetingMessage",
+        "maxDiscountPercent",
+        "shippingPolicy",
+        "returnPolicy",
+        "customInstructions",
+        "seededDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product item used by the AI sales closer to pitch and handle buyer objections.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "sku": { "type": "string", "maxLength": 60 },
+        "category": { "type": "string", "maxLength": 80 },
+        "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
+        "stock": { "type": "integer" },
+        "shortPitch": { "type": "string", "maxLength": 400 },
+        "benefits": { "type": "string", "maxLength": 500 },
+        "objectionHandlers": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sku",
+        "category",
+        "price",
+        "compareAtPrice",
+        "stock",
+        "shortPitch",
+        "benefits",
+        "objectionHandlers",
+        "imageUrl",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Omnichannel customer thread from Messenger, WhatsApp, or Instagram.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerHandle": { "type": "string", "maxLength": 160 },
+        "channel": { "type": "string", "enum": ["messenger", "whatsapp", "instagram"] },
+        "status": { "type": "string", "enum": ["open", "converted", "needs_human"] },
+        "aiAutoReply": { "type": "boolean" },
+        "buyingIntent": { "type": "string", "enum": ["low", "medium", "high"] },
+        "detectedObjection": { "type": "string", "maxLength": 120 },
+        "lastPersuasionStage": {
+          "type": "string",
+          "enum": ["discovery", "pitch", "objection", "closing", "support", "none"]
+        },
+        "lastRationale": { "type": "string", "maxLength": 240 },
+        "suggestedProductName": { "type": "string", "maxLength": 140 },
+        "lastMessageText": { "type": "string", "maxLength": 1800 },
+        "unreadCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "customerName",
+        "customerHandle",
+        "channel",
+        "status",
+        "aiAutoReply",
+        "buyingIntent",
+        "detectedObjection",
+        "lastPersuasionStage",
+        "lastRationale",
+        "suggestedProductName",
+        "lastMessageText",
+        "unreadCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual message inside a customer conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sender": { "type": "string", "enum": ["customer", "ai_bot", "agent"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1800 },
+        "persuasionStage": {
+          "type": "string",
+          "enum": ["discovery", "pitch", "objection", "closing", "support", "none"]
+        },
+        "rationale": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "conversationId",
+        "sender",
+        "text",
+        "persuasionStage",
+        "rationale",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order or committed lead captured from an omnichannel chat.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerContact": { "type": "string", "maxLength": 160 },
+        "channel": { "type": "string", "enum": ["messenger", "whatsapp", "instagram"] },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "quantity": { "type": "integer" },
+        "unitPrice": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "deliveryAddress": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["new", "confirmed", "shipped", "cancelled"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "conversationId",
+        "customerName",
+        "customerContact",
+        "channel",
+        "productName",
+        "quantity",
+        "unitPrice",
+        "totalAmount",
+        "deliveryAddress",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChannelConfig": {
+      "title": "ChannelConfig",
+      "description": "Non-secret automation configuration for Messenger, WhatsApp, or Instagram.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channel": { "type": "string", "enum": ["messenger", "whatsapp", "instagram"] },
+        "accountHandle": { "type": "string", "maxLength": 120 },
+        "autoReplyEnabled": { "type": "boolean" },
+        "replyDelaySec": { "type": "integer" },
+        "businessHoursOnly": { "type": "boolean" },
+        "greetingTemplate": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "channel",
+        "accountHandle",
+        "autoReplyEnabled",
+        "replyDelaySec",
+        "businessHoursOnly",
+        "greetingTemplate",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Seller workspace settings keyed by authenticated owner UID."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Seller product catalog items."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Omnichannel customer threads owned by a seller."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages belonging to a specific conversation thread."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Orders and qualified leads captured from chats."
+    },
+    "/channels/{channelDocId}": {
+      "schema": { "$ref": "#/entities/ChannelConfig" },
+      "description": "Per-channel non-secret automation rules (Messenger, WhatsApp, Instagram)."
+    }
+  }
+}

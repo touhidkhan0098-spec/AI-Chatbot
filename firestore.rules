@@ -1,0 +1,329 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerData(data) {
+      return isSignedIn() && data.ownerId == request.auth.uid;
+    }
+
+    function isValidOwnerField(val) {
+      return val is string && val == request.auth.uid && val.size() >= 1 && val.size() <= 128 && val.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidChannel(ch) {
+      return ch is string && ch in ['messenger', 'whatsapp', 'instagram'];
+    }
+
+    function isValidPersuasionStage(stage) {
+      return stage is string && stage in ['discovery', 'pitch', 'objection', 'closing', 'support', 'none'];
+    }
+
+    function isValidPersuasionStyle(style) {
+      return style is string && style in ['consultative', 'urgent_closer', 'friendly_advisor', 'direct_value'];
+    }
+
+    function isValidImageUrl(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^(/|https://).*'));
+    }
+
+    // Entity validation blueprints (called on both create and update; no existing()/diff() inside)
+    function isValidWorkspace(data) {
+      return isValidOwnerField(data.ownerId)
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 120
+        && data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 100
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 8
+        && isValidPersuasionStyle(data.persuasionStyle)
+        && data.greetingMessage is string && data.greetingMessage.size() <= 400
+        && data.maxDiscountPercent is int && data.maxDiscountPercent >= 0 && data.maxDiscountPercent <= 50
+        && data.shippingPolicy is string && data.shippingPolicy.size() <= 500
+        && data.returnPolicy is string && data.returnPolicy.size() <= 500
+        && data.customInstructions is string && data.customInstructions.size() <= 1200
+        && data.seededDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return isValidOwnerField(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.sku is string && data.sku.size() <= 60
+        && data.category is string && data.category.size() <= 80
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 1000000
+        && (data.compareAtPrice is int || data.compareAtPrice is float) && data.compareAtPrice >= 0 && data.compareAtPrice <= 1000000
+        && data.stock is int && data.stock >= 0 && data.stock <= 1000000
+        && data.shortPitch is string && data.shortPitch.size() <= 400
+        && data.benefits is string && data.benefits.size() <= 500
+        && data.objectionHandlers is string && data.objectionHandlers.size() <= 500
+        && isValidImageUrl(data.imageUrl)
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return isValidOwnerField(data.ownerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerHandle is string && data.customerHandle.size() <= 160
+        && isValidChannel(data.channel)
+        && data.status is string && data.status in ['open', 'converted', 'needs_human']
+        && data.aiAutoReply is bool
+        && data.buyingIntent is string && data.buyingIntent in ['low', 'medium', 'high']
+        && data.detectedObjection is string && data.detectedObjection.size() <= 120
+        && isValidPersuasionStage(data.lastPersuasionStage)
+        && data.lastRationale is string && data.lastRationale.size() <= 240
+        && data.suggestedProductName is string && data.suggestedProductName.size() <= 140
+        && data.lastMessageText is string && data.lastMessageText.size() <= 1800
+        && data.unreadCount is int && data.unreadCount >= 0 && data.unreadCount <= 9999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, convId) {
+      return isValidOwnerField(data.ownerId)
+        && data.conversationId is string && data.conversationId == convId && isValidId(data.conversationId)
+        && data.sender is string && data.sender in ['customer', 'ai_bot', 'agent']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1800
+        && isValidPersuasionStage(data.persuasionStage)
+        && data.rationale is string && data.rationale.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return isValidOwnerField(data.ownerId)
+        && data.conversationId is string && data.conversationId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerContact is string && data.customerContact.size() <= 160
+        && isValidChannel(data.channel)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 140
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 9999
+        && (data.unitPrice is int || data.unitPrice is float) && data.unitPrice >= 0 && data.unitPrice <= 1000000
+        && (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 100000000
+        && data.deliveryAddress is string && data.deliveryAddress.size() <= 300
+        && data.status is string && data.status in ['new', 'confirmed', 'shipped', 'cancelled']
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChannelConfig(data) {
+      return isValidOwnerField(data.ownerId)
+        && isValidChannel(data.channel)
+        && data.accountHandle is string && data.accountHandle.size() <= 120
+        && data.autoReplyEnabled is bool
+        && data.replyDelaySec is int && data.replyDelaySec >= 0 && data.replyDelaySec <= 120
+        && data.businessHoursOnly is bool
+        && data.greetingTemplate is string && data.greetingTemplate.size() <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    // Workspaces (keyed by seller UID)
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && workspaceId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(workspaceId) && workspaceId == request.auth.uid
+        && incoming().keys().hasAll([
+          'ownerId', 'storeName', 'sellerName', 'currency', 'persuasionStyle',
+          'greetingMessage', 'maxDiscountPercent', 'shippingPolicy', 'returnPolicy',
+          'customInstructions', 'seededDemo', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'storeName', 'sellerName', 'currency', 'persuasionStyle',
+          'greetingMessage', 'maxDiscountPercent', 'shippingPolicy', 'returnPolicy',
+          'customInstructions', 'seededDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(workspaceId) && workspaceId == request.auth.uid
+        && isValidWorkspace(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'sellerName', 'currency', 'persuasionStyle',
+          'greetingMessage', 'maxDiscountPercent', 'shippingPolicy', 'returnPolicy',
+          'customInstructions', 'seededDemo', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(workspaceId) && workspaceId == request.auth.uid && isOwnerData(existing());
+    }
+
+    // Products
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId) && isOwnerData(existing());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(productId)
+        && incoming().keys().hasAll([
+          'ownerId', 'name', 'sku', 'category', 'price', 'compareAtPrice',
+          'stock', 'shortPitch', 'benefits', 'objectionHandlers', 'imageUrl',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'name', 'sku', 'category', 'price', 'compareAtPrice',
+          'stock', 'shortPitch', 'benefits', 'objectionHandlers', 'imageUrl',
+          'active', 'createdAt', 'updatedAt'
+        ])
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(productId)
+        && isValidProduct(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'sku', 'category', 'price', 'compareAtPrice', 'stock',
+          'shortPitch', 'benefits', 'objectionHandlers', 'imageUrl', 'active', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(productId) && isOwnerData(existing());
+    }
+
+    // Conversations
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) && isOwnerData(existing());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(conversationId)
+        && incoming().keys().hasAll([
+          'ownerId', 'customerName', 'customerHandle', 'channel', 'status',
+          'aiAutoReply', 'buyingIntent', 'detectedObjection', 'lastPersuasionStage',
+          'lastRationale', 'suggestedProductName', 'lastMessageText', 'unreadCount',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'customerName', 'customerHandle', 'channel', 'status',
+          'aiAutoReply', 'buyingIntent', 'detectedObjection', 'lastPersuasionStage',
+          'lastRationale', 'suggestedProductName', 'lastMessageText', 'unreadCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidConversation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(conversationId)
+        && isValidConversation(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().channel == existing().channel
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerName', 'customerHandle', 'status', 'aiAutoReply', 'buyingIntent',
+          'detectedObjection', 'lastPersuasionStage', 'lastRationale',
+          'suggestedProductName', 'lastMessageText', 'unreadCount', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(conversationId) && isOwnerData(existing());
+
+      // Messages subcollection (Master Gate checks parent conversation owner on create/get/delete)
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(conversationId) && isValidId(messageId)
+          && isOwnerData(existing())
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(conversationId) && isValidId(messageId)
+          && incoming().keys().hasAll([
+            'ownerId', 'conversationId', 'sender', 'text', 'persuasionStage', 'rationale', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'conversationId', 'sender', 'text', 'persuasionStage', 'rationale', 'createdAt'
+          ])
+          && isValidMessage(incoming(), conversationId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(conversationId) && isValidId(messageId)
+          && isOwnerData(existing())
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Orders (with terminal state locking for shipped / cancelled)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && isOwnerData(existing());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(orderId)
+        && incoming().keys().hasAll([
+          'ownerId', 'conversationId', 'customerName', 'customerContact', 'channel',
+          'productName', 'quantity', 'unitPrice', 'totalAmount', 'deliveryAddress',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'conversationId', 'customerName', 'customerContact', 'channel',
+          'productName', 'quantity', 'unitPrice', 'totalAmount', 'deliveryAddress',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidOrder(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(orderId)
+        && isValidOrder(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().channel == existing().channel
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().status in ['shipped', 'cancelled'])
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'customerContact', 'deliveryAddress', 'notes', 'quantity', 'unitPrice', 'totalAmount', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(orderId) && isOwnerData(existing()) && !(existing().status in ['shipped']);
+    }
+
+    // Channel automation configs (non-secret)
+    match /channels/{channelDocId} {
+      allow get: if isSignedIn() && isValidId(channelDocId) && isOwnerData(existing());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(channelDocId)
+        && incoming().keys().hasAll([
+          'ownerId', 'channel', 'accountHandle', 'autoReplyEnabled',
+          'replyDelaySec', 'businessHoursOnly', 'greetingTemplate', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'channel', 'accountHandle', 'autoReplyEnabled',
+          'replyDelaySec', 'businessHoursOnly', 'greetingTemplate', 'updatedAt'
+        ])
+        && isValidChannelConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(channelDocId)
+        && isValidChannelConfig(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().channel == existing().channel
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'accountHandle', 'autoReplyEnabled', 'replyDelaySec',
+          'businessHoursOnly', 'greetingTemplate', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(channelDocId) && isOwnerData(existing());
+    }
+  }
+}

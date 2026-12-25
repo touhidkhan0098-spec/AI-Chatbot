@@ -1,0 +1,6 @@
+{
+  "name": "CloseDesk",
+  "description": "Omnichannel AI sales automation workspace that replies to customer messages across Messenger, WhatsApp, and Instagram to persuade buyers and close orders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
