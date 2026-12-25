@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, RefreshCw } from 'lucide-react';
-import { saveChannelConfig } from '../services/firestoreService';
+import { saveChannelConfig } from '../services/localStore';
 import { fetchChannelServerStatus, fetchRecentWebhooks } from '../services/aiService';
 import type {
   Channel,
@@ -18,13 +18,7 @@ const WEBHOOK_PATH: Record<Channel, string> = {
   instagram: '/api/webhooks/meta',
 };
 
-export function ChannelsView({
-  uid,
-  channels,
-}: {
-  uid: string;
-  channels: ChannelConfig[];
-}) {
+export function ChannelsView({ channels }: { channels: ChannelConfig[] }) {
   const [serverStatus, setServerStatus] = useState<ChannelServerStatus | null>(null);
   const [recentEvents, setRecentEvents] = useState<RecentWebhookEvent[]>([]);
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -116,11 +110,11 @@ export function ChannelsView({
     }
   };
 
-  const handleSaveChannel = async (channel: Channel) => {
+  const handleSaveChannel = (channel: Channel) => {
     setSavingChannel(channel);
     setSavedChannel(null);
     try {
-      await saveChannelConfig(uid, {
+      saveChannelConfig({
         channel,
         ...drafts[channel],
       });
@@ -142,11 +136,11 @@ export function ChannelsView({
     <div className="p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
-            Channels & webhooks
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[#111211]">
+            Channels &amp; webhooks
           </h1>
-          <p className="text-sm text-slate-600">
-            Connect your Meta Developer app webhooks to automatically reply to live WhatsApp, Messenger, and Instagram messages.
+          <p className="text-sm text-[#525853]">
+            Connect your Meta Developer app webhooks to automatically reply to live WhatsApp, Messenger, and Instagram DMs.
           </p>
         </div>
 
@@ -154,7 +148,7 @@ export function ChannelsView({
           type="button"
           onClick={() => void loadStatus()}
           disabled={loadingStatus}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[#111211] bg-white border border-[#E5DDD0] rounded-lg hover:bg-[#FAF7F2] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loadingStatus ? 'animate-spin' : ''}`} />
           <span>Refresh status</span>
@@ -174,17 +168,17 @@ export function ChannelsView({
           return (
             <div
               key={ch}
-              className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-5"
+              className="bg-white border border-[#E5DDD0] rounded-xl p-5 flex flex-col justify-between gap-5"
             >
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <ChannelIcon channel={ch} className="w-5 h-5" />
                     <div>
-                      <h2 className="font-display text-base font-semibold text-slate-900">
+                      <h2 className="font-display text-xl font-semibold text-[#111211]">
                         {CHANNEL_META[ch].label}
                       </h2>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[#7A7D78]">
                         {tokenReady && verifyReady
                           ? 'Live webhook connected'
                           : 'Awaiting server secrets'}
@@ -194,21 +188,21 @@ export function ChannelsView({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-600">
+                  <label className="block text-xs font-medium text-[#525853]">
                     Webhook callback URL
                   </label>
                   <div className="flex items-center gap-1.5">
-                    <code className="flex-1 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-md px-2.5 py-2 text-slate-700 truncate">
+                    <code className="flex-1 text-[11px] font-mono bg-[#FAF7F2] border border-[#E5DDD0] rounded-md px-2.5 py-2 text-[#262926] truncate">
                       {webhookUrl}
                     </code>
                     <button
                       type="button"
                       onClick={() => void handleCopy(webhookUrl, ch)}
-                      className="p-2 border border-slate-200 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer shrink-0"
+                      className="p-2 border border-[#E5DDD0] rounded-md text-[#525853] hover:text-[#111211] hover:bg-[#FAF7F2] cursor-pointer shrink-0"
                       aria-label={`Copy ${CHANNEL_META[ch].label} webhook URL`}
                     >
                       {copiedKey === ch ? (
-                        <Check className="w-3.5 h-3.5 text-teal-700" />
+                        <Check className="w-3.5 h-3.5 text-[#0F3D2E]" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -217,7 +211,7 @@ export function ChannelsView({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#525853]">
                     Account handle / number
                   </label>
                   <input
@@ -233,15 +227,15 @@ export function ChannelsView({
                       ch === 'whatsapp'
                         ? '+1 555 010 2030'
                         : ch === 'instagram'
-                          ? '@yourstore'
-                          : 'facebook.com/yourstore'
+                          ? '@aisellesman'
+                          : 'facebook.com/aisellesman'
                     }
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+                    className="w-full px-3 py-2 text-sm border border-[#E5DDD0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20 focus:border-[#0F3D2E]"
                   />
                 </div>
 
                 <div className="space-y-2.5">
-                  <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
+                  <label className="flex items-center justify-between text-xs text-[#262926] cursor-pointer">
                     <span>Auto-reply to incoming messages</span>
                     <input
                       type="checkbox"
@@ -252,11 +246,11 @@ export function ChannelsView({
                           [ch]: { ...draft, autoReplyEnabled: e.target.checked },
                         })
                       }
-                      className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                      className="rounded border-[#E5DDD0] accent-[#0F3D2E]"
                     />
                   </label>
 
-                  <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
+                  <label className="flex items-center justify-between text-xs text-[#262926] cursor-pointer">
                     <span>Reply during business hours only</span>
                     <input
                       type="checkbox"
@@ -267,11 +261,11 @@ export function ChannelsView({
                           [ch]: { ...draft, businessHoursOnly: e.target.checked },
                         })
                       }
-                      className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                      className="rounded border-[#E5DDD0] accent-[#0F3D2E]"
                     />
                   </label>
 
-                  <div className="flex items-center justify-between text-xs text-slate-700">
+                  <div className="flex items-center justify-between text-xs text-[#262926]">
                     <span>Reply delay (seconds)</span>
                     <input
                       type="number"
@@ -287,13 +281,13 @@ export function ChannelsView({
                           },
                         })
                       }
-                      className="w-16 px-2 py-1 text-right tabular-nums border border-slate-200 rounded-md"
+                      className="w-16 px-2 py-1 text-right tabular-nums border border-[#E5DDD0] rounded-md"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-xs font-medium text-[#525853]">
                     Default greeting
                   </label>
                   <textarea
@@ -305,20 +299,20 @@ export function ChannelsView({
                         [ch]: { ...draft, greetingTemplate: e.target.value },
                       })
                     }
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+                    className="w-full px-3 py-2 text-xs border border-[#E5DDD0] rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20 focus:border-[#0F3D2E]"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs text-teal-700 font-medium">
+              <div className="pt-3 border-t border-[#F2EDE4] flex items-center justify-between">
+                <span className="text-xs text-[#0F3D2E] font-medium">
                   {savedChannel === ch ? 'Saved' : ''}
                 </span>
                 <button
                   type="button"
-                  onClick={() => void handleSaveChannel(ch)}
+                  onClick={() => handleSaveChannel(ch)}
                   disabled={savingChannel === ch}
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-semibold text-[#FAF7F2] bg-[#0F3D2E] rounded-lg hover:bg-[#17523E] disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {savingChannel === ch ? 'Saving...' : 'Save settings'}
                 </button>
@@ -328,13 +322,13 @@ export function ChannelsView({
         })}
       </div>
 
-      {/* Server secret setup checklist (read-only boolean indicators, never input fields for keys) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      {/* Server secret setup checklist (read-only booleans, no key input fields) */}
+      <div className="bg-white border border-[#E5DDD0] rounded-xl p-6 space-y-4">
         <div className="space-y-1">
-          <h2 className="font-display text-base font-semibold text-slate-900">
+          <h2 className="font-display text-xl font-semibold text-[#111211]">
             Live webhook setup checklist
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-[#525853]">
             Add these values in your hosting environment&apos;s Secrets panel so live Messenger, Instagram, and WhatsApp events verify signatures and send replies back automatically.
           </p>
         </div>
@@ -352,10 +346,14 @@ export function ChannelsView({
           ].map((item) => (
             <div
               key={item.name}
-              className="py-2.5 sm:px-3 sm:py-2.5 sm:border sm:border-slate-200 sm:rounded-lg flex items-center justify-between gap-2"
+              className="py-2.5 sm:px-3 sm:py-2.5 sm:border sm:border-[#E5DDD0] sm:rounded-lg flex items-center justify-between gap-2 bg-white"
             >
-              <code className="font-mono text-[11px] text-slate-800 truncate">{item.name}</code>
-              <span className={item.ready ? 'text-teal-700 font-semibold shrink-0' : 'text-slate-400 shrink-0'}>
+              <code className="font-mono text-[11px] text-[#111211] truncate">{item.name}</code>
+              <span
+                className={
+                  item.ready ? 'text-[#0F3D2E] font-semibold shrink-0' : 'text-[#7A7D78] shrink-0'
+                }
+              >
                 {item.ready ? 'Configured' : 'Not set'}
               </span>
             </div>
@@ -364,19 +362,19 @@ export function ChannelsView({
       </div>
 
       {/* Recent live webhook events */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-        <h2 className="font-display text-base font-semibold text-slate-900">
+      <div className="bg-white border border-[#E5DDD0] rounded-xl p-6 space-y-3">
+        <h2 className="font-display text-xl font-semibold text-[#111211]">
           Recent live webhook events
         </h2>
         {recentEvents.length === 0 ? (
-          <p className="text-xs text-slate-500">
-            No live Meta or WhatsApp webhook deliveries received yet. Until you connect a Meta Developer app, use the Inbox simulator to test real AI sales replies across every channel.
+          <p className="text-xs text-[#525853]">
+            No live Meta or WhatsApp webhook deliveries received yet. Until you connect a Meta Developer app, use the Inbox simulator to test real AI jewellery replies across every channel.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-slate-500">
+                <tr className="border-b border-[#E5DDD0] text-left text-[#7A7D78]">
                   <th className="py-2 pr-4">Channel</th>
                   <th className="py-2 pr-4">Incoming message</th>
                   <th className="py-2 pr-4">AI reply preview</th>
@@ -384,27 +382,27 @@ export function ChannelsView({
                   <th className="py-2 text-right">Time</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#F2EDE4]">
                 {recentEvents.map((ev) => (
                   <tr key={ev.id}>
                     <td className="py-2.5 pr-4 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 text-slate-700">
+                      <span className="inline-flex items-center gap-1.5 text-[#262926]">
                         <ChannelIcon channel={ev.channel} className="w-3.5 h-3.5" />
                         {CHANNEL_META[ev.channel].label}
                       </span>
                     </td>
-                    <td className="py-2.5 pr-4 text-slate-800 max-w-[200px] truncate">
+                    <td className="py-2.5 pr-4 text-[#111211] max-w-[200px] truncate">
                       {ev.incomingText}
                     </td>
-                    <td className="py-2.5 pr-4 text-slate-600 max-w-[260px] truncate">
+                    <td className="py-2.5 pr-4 text-[#525853] max-w-[260px] truncate">
                       {ev.replyPreview}
                     </td>
                     <td className="py-2.5 pr-4 whitespace-nowrap">
-                      <span className={ev.dispatched ? 'text-teal-700 font-medium' : 'text-amber-700'}>
+                      <span className={ev.dispatched ? 'text-[#0F3D2E] font-medium' : 'text-[#8C6D2E]'}>
                         {ev.dispatched ? 'Sent to channel' : 'Generated only'}
                       </span>
                     </td>
-                    <td className="py-2.5 text-right tabular-nums text-slate-500 whitespace-nowrap">
+                    <td className="py-2.5 text-right tabular-nums text-[#7A7D78] whitespace-nowrap">
                       {new Date(ev.receivedAt).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',

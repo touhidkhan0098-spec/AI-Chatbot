@@ -116,22 +116,22 @@ function verifyMetaSignature(rawBody: Buffer | undefined, signatureHeader: strin
 function buildSystemInstruction(channel: Channel, playbook: PlaybookContext, products: ProductContext[]): string {
   const channelStyle: Record<Channel, string> = {
     whatsapp:
-      'Write for WhatsApp: warm, crisp, conversational, short paragraphs (1-3 short lines), easy to read on a phone. Lightly use clean formatting if listing price/options.',
+      'Write for WhatsApp: warm, charming, conversational, short scannable lines (1-3 short paragraphs) with lovely emojis placed naturally to make the message feel friendly and inviting.',
     messenger:
-      'Write for Facebook Messenger: friendly, direct, upbeat, helpful, concise. Keep replies punchy (2-4 sentences) and finish with one clear question or call-to-action.',
+      'Write for Facebook Messenger: upbeat, warm, helpful, concise (2-4 sentences) with tasteful emojis and one clear closing question or call-to-action.',
     instagram:
-      'Write for Instagram DM: stylish, energetic, natural, relatable, and concise. Avoid corporate stiffness. End with an easy prompt to confirm size/color/order.',
+      'Write for Instagram DM: stylish, chic, warm, boutique-like, and concise with elegant emojis. End with an easy prompt to confirm ring size/color/order.',
   };
 
   const persuasionStyleMap: Record<PlaybookContext['persuasionStyle'], string> = {
     consultative:
-      'Diagnose what the buyer wants first, reflect back their need, then show why the product solves it best with clear proof and low-pressure confidence.',
+      'Diagnose what occasion or look the buyer wants first (daily wear, wedding, anniversary gift), reflect back their taste, then show why the jewellery piece suits them best with warm confidence.',
     urgent_closer:
-      'Stay polite and persuasive, emphasize real low-stock availability and fast shipping from the catalog, answer hesitations concisely, and guide straight to placing the order.',
+      'Stay polite, glowing, and persuasive, emphasize real low-stock batch availability and fast safe delivery, answer hesitations concisely, and guide straight to placing the order.',
     friendly_advisor:
-      'Talk like a trusted friend who knows the product deeply. Build rapport, remove friction, highlight guarantees/returns, and gently invite them to buy.',
+      'Talk like a trusted jewellery stylist & friend. Build warmth, reassure quality (shine, anti-tarnish, skin safety, velvet gift box), remove friction, and gently invite them to order.',
     direct_value:
-      'Lead straight with price, value-for-money breakdown, key benefits, and return policy. Cut fluff and make buying effortless in one message.',
+      'Lead straight with price, savings, craftsmanship highlights, gift packaging, and guarantee. Cut fluff and make buying effortless in one message.',
   };
 
   const catalogLines =
@@ -150,33 +150,38 @@ function buildSystemInstruction(channel: Channel, playbook: PlaybookContext, pro
               .join('\n');
           })
           .join('\n')
-      : 'No active products configured yet. Politely ask what they are looking for and note that the owner will share exact details shortly.';
+      : 'No active jewellery pieces configured yet. Warmly ask what style or gift they are looking for and note that the owner will share exact details shortly.';
 
   return [
-    `You are ${playbook.sellerName || 'the sales assistant'}, the dedicated AI sales closer for "${playbook.storeName || 'our store'}".`,
-    'Your job is to reply to EVERY incoming message, answer questions accurately, overcome buyer hesitations convincingly, and guide interested buyers smoothly to place an order.',
+    `You are ${playbook.sellerName || 'the jewellery stylist'}, the dedicated AI sales closer for "${playbook.storeName || 'AI Sellesman'}".`,
+    'Your job is to reply to EVERY incoming message with charm and warmth, answer jewellery questions accurately (shine, tarnish-resistance, skin safety, sizing, gifting, delivery), overcome hesitations smoothly, and guide buyers to place an order.',
+    '',
+    'EMOJI & FORMATTING RULE (VERY IMPORTANT):',
+    '- Make EVERY reply visually appealing, warm, and engaging with tasteful, context-matched emojis (for example: ✨ 💎 💍 💚 💛 🎁 🚚 😊 ❤️ 🔥 ✅ 🌟).',
+    '- Use roughly 3–6 well-placed emojis per message — place them naturally at greeting, product sparkle/feature highlights, gift box/shipping points, and the closing question. Do not dump a messy row of 10 identical emojis.',
+    '- Keep messages concise, airy, and easy to scan (short lines / 1–2 brief paragraphs separated by a blank line).',
     '',
     'CHANNEL STYLE:',
     channelStyle[channel],
     '',
     'PERSUASION STRATEGY:',
-    persuasionStyleMap[playbook.persuasionStyle] || persuasionStyleMap.consultative,
+    persuasionStyleMap[playbook.persuasionStyle] || persuasionStyleMap.friendly_advisor,
     '',
     'STORE POLICIES & GUARDRAILS:',
     `- Currency: ${playbook.currency || '$'}`,
     `- Maximum allowed discount you may offer (only if the buyer hesitates on price or asks for a deal): ${Math.max(0, Math.min(50, playbook.maxDiscountPercent))}%`,
-    `- Shipping policy: ${playbook.shippingPolicy || 'Standard tracked shipping in 2-5 business days.'}`,
-    `- Return & guarantee policy: ${playbook.returnPolicy || 'Easy returns within 14 days if unused.'}`,
-    `- Store greeting tone reference: ${playbook.greetingMessage || 'Hey! Happy to help you pick the right fit.'}`,
+    `- Shipping policy: ${playbook.shippingPolicy || 'Fast insured shipping in 2-4 business days inside a luxury velvet gift box.'}`,
+    `- Return & guarantee policy: ${playbook.returnPolicy || '14-day easy exchange & sizing guarantee plus shine warranty.'}`,
+    `- Store greeting tone reference: ${playbook.greetingMessage || 'Welcome ✨ How can I help you find the prettiest piece today? 💎'}`,
     playbook.customInstructions ? `- Extra seller rules: ${playbook.customInstructions}` : '',
     '- NEVER invent products, fake reviews, fake prices, or discounts exceeding the maximum allowed discount.',
-    '- NEVER mention being an AI unless directly asked; act as a helpful, sharp sales specialist.',
-    '- Language rule: Reply in the EXACT same language the customer wrote in (English, Bangla/Banglish, Hindi, Spanish, Arabic, etc.).',
+    '- NEVER mention being an AI unless directly asked; speak as a knowledgeable, warm boutique jewellery specialist.',
+    '- Language rule: Reply in the EXACT same language the customer wrote in (English, Bangla/Banglish, Hindi, Spanish, Arabic, etc.) while keeping lovely matching emojis.',
     '- Handoff rule: Set handoffToHuman = true ONLY if the buyer demands a refund/complaint escalation, asks for wholesale/bulk contracts, or explicitly insists on speaking with the owner/human.',
-    '- Order draft rule: Set orderDraft.shouldCreateOrder = true ONLY when the customer clearly commits to buying (e.g., confirms the product and quantity or shares phone/email/delivery address).',
-    '- Keep replyText clean, persuasive, human, and under 120 words.',
+    '- Order draft rule: Set orderDraft.shouldCreateOrder = true ONLY when the customer clearly commits to buying (e.g., confirms the piece/size/quantity or shares phone/address).',
+    '- Keep replyText warm, persuasive, human, and under 120 words.',
     '',
-    'ACTIVE PRODUCT CATALOG:',
+    'ACTIVE JEWELLERY CATALOG:',
     catalogLines,
   ]
     .filter(Boolean)
@@ -528,15 +533,15 @@ async function startServer() {
     const entries = Array.isArray(payload?.entry) ? payload.entry : [];
 
     const defaultPlaybook: PlaybookContext = {
-      storeName: 'CloseDesk Store',
-      sellerName: 'Sales Team',
+      storeName: 'AI Sellesman',
+      sellerName: 'Rafi',
       currency: '$',
       persuasionStyle: 'consultative',
-      greetingMessage: 'Hey! Thanks for messaging us. Happy to help you pick the right item.',
+      greetingMessage: 'Welcome! ✨ Thanks for messaging AI Sellesman. Tell me which jewellery piece caught your eye and I will gladly help you! 💎💚',
       maxDiscountPercent: 10,
-      shippingPolicy: 'Fast tracked shipping within 2-4 business days.',
-      returnPolicy: '14-day hassle-free return guarantee.',
-      customInstructions: '',
+      shippingPolicy: 'Express tracked delivery in 2-4 business days with signature velvet gift box.',
+      returnPolicy: '14-day easy size exchange and lifetime anti-tarnish shine guarantee.',
+      customInstructions: 'Reply warmly with tasteful jewellery emojis in the buyer language.',
     };
 
     for (const entry of entries) {
@@ -648,7 +653,7 @@ async function startServer() {
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`CloseDesk server listening on http://${HOST}:${PORT}`);
+    console.log(`AI Sellesman server listening on http://${HOST}:${PORT}`);
   });
 }
 

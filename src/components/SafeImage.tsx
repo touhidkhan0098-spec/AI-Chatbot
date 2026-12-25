@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Package } from 'lucide-react';
+import { Gem } from 'lucide-react';
 
 export function SafeImage({
   src,
@@ -19,13 +19,13 @@ export function SafeImage({
   if (!safeSrc || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-slate-100 text-slate-400 ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#F2EDE4] text-[#7A7D78] ${className}`}
         role="img"
         aria-label={alt}
       >
-        <Package className="w-6 h-6 mb-1" />
+        <Gem className="w-6 h-6 mb-1 text-[#0F3D2E]/50" />
         {fallbackLabel ? (
-          <span className="text-xs font-medium text-slate-500 px-2 text-center truncate max-w-full">
+          <span className="text-xs font-medium text-[#525853] px-2 text-center truncate max-w-full">
             {fallbackLabel}
           </span>
         ) : null}

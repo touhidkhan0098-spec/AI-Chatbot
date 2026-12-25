@@ -1,35 +1,25 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   Bot,
+  Gem,
   Inbox,
-  LogOut,
-  Menu,
   MessageSquarePlus,
-  Package,
   Plug,
+  RotateCcw,
   ShoppingBag,
   X,
 } from 'lucide-react';
-import { auth, googleProvider } from './firebase';
-import {
-  ensureWorkspace,
-  seedSampleCatalogAndChats,
-  subscribeChannels,
-  subscribeConversations,
-  subscribeOrders,
-  subscribeProducts,
-} from './services/firestoreService';
+import { resetDemoStore, subscribeStore } from './services/localStore';
 import {
   GENERATED_IMAGES,
   type ChannelConfig,
+  type ChatMessage,
   type Conversation,
   type NavTab,
   type Product,
   type SalesOrder,
   type Workspace,
 } from './types';
-import { AuthGate } from './components/AuthGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { InboxView } from './components/InboxView';
 import { ProductsView } from './components/ProductsView';
@@ -38,35 +28,29 @@ import { SalesmanView } from './components/SalesmanView';
 import { ChannelsView } from './components/ChannelsView';
 import { SafeImage } from './components/SafeImage';
 
-const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: typeof Inbox }> = [
-  { id: 'inbox', label: 'Inbox', icon: Inbox },
-  { id: 'products', label: 'Products', icon: Package },
-  { id: 'orders', label: 'Orders', icon: ShoppingBag },
-  { id: 'salesman', label: 'AI Salesman', icon: Bot },
-  { id: 'channels', label: 'Channels', icon: Plug },
+const NAV_ITEMS: Array<{ id: NavTab; label: string; mobileLabel: string; icon: typeof Inbox }> = [
+  { id: 'inbox', label: 'Inbox', mobileLabel: 'Inbox', icon: Inbox },
+  { id: 'products', label: 'Collection', mobileLabel: 'Jewellery', icon: Gem },
+  { id: 'orders', label: 'Orders', mobileLabel: 'Orders', icon: ShoppingBag },
+  { id: 'salesman', label: 'AI Playbook', mobileLabel: 'AI Bot', icon: Bot },
+  { id: 'channels', label: 'Channels', mobileLabel: 'Channels', icon: Plug },
 ];
 
 const TAB_TITLE: Record<NavTab, string> = {
   inbox: 'Inbox',
-  products: 'Products',
+  products: 'Collection',
   orders: 'Orders',
-  salesman: 'AI Salesman',
+  salesman: 'AI Playbook',
   channels: 'Channels',
 };
 
 function WorkspaceShell() {
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [signingIn, setSigningIn] = useState(false);
-  const [authError, setAuthError] = useState('');
-
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [allMessages, setAllMessages] = useState<Record<string, ChatMessage[]>>({});
   const [orders, setOrders] = useState<SalesOrder[]>([]);
   const [channels, setChannels] = useState<ChannelConfig[]>([]);
-  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   const [activeTab, setActiveTab] = useState<NavTab>('inbox');
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
@@ -74,99 +58,26 @@ function WorkspaceShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setAuthReady(true);
+    return subscribeStore((state) => {
+      setWorkspace(state.workspace);
+      setProducts(state.products);
+      setConversations(state.conversations);
+      setAllMessages(state.messages);
+      setOrders(state.orders);
+      setChannels(state.channels);
     });
-    return unsub;
   }, []);
 
-  useEffect(() => {
-    if (!authReady || !user) {
-      setWorkspace(null);
-      setProducts([]);
-      setConversations([]);
-      setOrders([]);
-      setChannels([]);
-      return;
-    }
-
-    let cancelled = false;
-    setLoadingWorkspace(true);
-    ensureWorkspace(user.uid, user.displayName)
-      .then((ws) => {
-        if (!cancelled) {
-          setWorkspace(ws);
-          setLoadingWorkspace(false);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load workspace:', err);
-        if (!cancelled) setLoadingWorkspace(false);
-      });
-
-    const unsubProducts = subscribeProducts(user.uid, setProducts);
-    const unsubConvs = subscribeConversations(user.uid, setConversations);
-    const unsubOrders = subscribeOrders(user.uid, setOrders);
-    const unsubChannels = subscribeChannels(user.uid, setChannels);
-
-    return () => {
-      cancelled = true;
-      unsubProducts();
-      unsubConvs();
-      unsubOrders();
-      unsubChannels();
-    };
-  }, [authReady, user?.uid]);
-
-  const handleSignIn = async () => {
-    setSigningIn(true);
-    setAuthError('');
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Sign-in failed.';
-      setAuthError(
-        msg.includes('popup-closed-by-user')
-          ? 'Sign-in window closed before completing.'
-          : 'Could not complete Google sign-in. Please try again.'
-      );
-    } finally {
-      setSigningIn(false);
-    }
+  const handleResetDemo = () => {
+    resetDemoStore();
+    setSelectedConversationId(null);
+    setMobileMenuOpen(false);
   };
 
-  const handleSignOut = async () => {
-    await signOut(auth);
-  };
-
-  const handleLoadDemo = async () => {
-    if (!user || seedingDemo) return;
-    setSeedingDemo(true);
-    try {
-      await seedSampleCatalogAndChats(user.uid);
-      setWorkspace((prev) => (prev ? { ...prev, seededDemo: true } : prev));
-    } finally {
-      setSeedingDemo(false);
-    }
-  };
-
-  if (!authReady) {
+  if (!workspace) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-sm text-slate-500">Loading CloseDesk...</p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <AuthGate onSignIn={() => void handleSignIn()} signingIn={signingIn} error={authError} />;
-  }
-
-  if (loadingWorkspace || !workspace) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-sm text-slate-500">Preparing your workspace...</p>
+      <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center">
+        <p className="font-display text-lg text-[#525853]">Opening AI Sellesman...</p>
       </div>
     );
   }
@@ -174,13 +85,14 @@ function WorkspaceShell() {
   const unreadCount = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
   return (
-    <div className="h-screen overflow-hidden flex bg-slate-50">
+    <div className="h-dvh overflow-hidden flex bg-[#FAF7F2] text-[#111211]">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-60 shrink-0 bg-white border-r border-slate-200 flex-col justify-between">
+      <aside className="hidden md:flex w-60 shrink-0 bg-[#111211] text-[#FAF7F2] border-r border-[#262926] flex-col justify-between">
         <div>
-          <div className="h-14 px-5 flex items-center border-b border-slate-200">
-            <span className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
-              CloseDesk
+          <div className="h-14 px-5 flex items-center gap-2.5 border-b border-[#262926]">
+            <Gem className="w-4 h-4 text-[#C6A969] shrink-0" strokeWidth={1.75} />
+            <span className="font-display text-xl font-semibold tracking-tight text-[#FAF7F2] whitespace-nowrap">
+              AI Sellesman
             </span>
           </div>
 
@@ -193,10 +105,10 @@ function WorkspaceShell() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                     isActive
-                      ? 'bg-slate-100 text-slate-900'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                      ? 'bg-[#0F3D2E] text-[#FAF7F2]'
+                      : 'text-[#C8C3B8] hover:text-[#FAF7F2] hover:bg-[#1D201D]'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5">
@@ -204,11 +116,11 @@ function WorkspaceShell() {
                     <span>{item.label}</span>
                   </span>
                   {item.id === 'inbox' && unreadCount > 0 ? (
-                    <span className="text-xs tabular-nums text-teal-700 font-semibold">
+                    <span className="text-xs tabular-nums text-[#E7F0EC] font-semibold">
                       {unreadCount}
                     </span>
                   ) : item.id === 'orders' && orders.length > 0 ? (
-                    <span className="text-xs tabular-nums text-slate-400">{orders.length}</span>
+                    <span className="text-xs tabular-nums text-[#9B978E]">{orders.length}</span>
                   ) : null}
                 </button>
               );
@@ -216,177 +128,226 @@ function WorkspaceShell() {
           </nav>
         </div>
 
-        <div className="p-3 border-t border-slate-200 space-y-2">
+        <div className="p-3 border-t border-[#262926] space-y-2">
           <div className="flex items-center gap-2.5 px-2 py-1.5">
-            <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 shrink-0 bg-slate-100">
+            <div className="w-8 h-8 rounded-full overflow-hidden border border-[#2F332F] shrink-0 bg-[#1D201D]">
               <SafeImage
-                src={user.photoURL || GENERATED_IMAGES.sellerAvatar}
-                alt={user.displayName || 'Seller profile'}
+                src={GENERATED_IMAGES.sellerAvatar}
+                alt={workspace.sellerName}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-slate-900 truncate">
-                {user.displayName || workspace.sellerName}
+              <p className="text-xs font-semibold text-[#FAF7F2] truncate">
+                {workspace.sellerName}
               </p>
-              <p className="text-[11px] text-slate-500 truncate">{workspace.storeName}</p>
+              <p className="text-[11px] text-[#A8A297] truncate">{workspace.storeName}</p>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={() => void handleSignOut()}
-            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+            onClick={handleResetDemo}
+            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-[#C8C3B8] hover:text-[#FAF7F2] hover:bg-[#1D201D] rounded-lg transition-colors cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign out</span>
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset sample data</span>
           </button>
         </div>
       </aside>
 
-      {/* Mobile Sidebar Drawer */}
+      {/* Mobile Bottom Slide-Up Profile & Menu Sheet */}
       {mobileMenuOpen ? (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-[#111211]/50 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 bg-white h-full border-r border-slate-200 flex flex-col justify-between p-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-base font-bold text-slate-900">CloseDesk</span>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1 text-slate-500"
-                  aria-label="Close navigation"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Boutique menu"
+            className="relative z-10 w-full bg-[#FAF7F2] border-t border-[#E5DDD0] rounded-t-2xl px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 animate-sheet-up"
+          >
+            <div className="w-10 h-1 bg-[#D6CEC0] rounded-full mx-auto" aria-hidden="true" />
+
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E5DDD0]">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full overflow-hidden border border-[#E5DDD0] shrink-0 bg-[#F2EDE4]">
+                  <SafeImage
+                    src={GENERATED_IMAGES.sellerAvatar}
+                    alt={workspace.sellerName}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#111211] truncate">
+                    {workspace.sellerName}
+                  </p>
+                  <p className="text-xs text-[#7A7D78] truncate">{workspace.storeName}</p>
+                </div>
               </div>
-              <nav className="space-y-1">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(item.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-lg ${
-                        isActive ? 'bg-slate-100 text-slate-900' : 'text-slate-600'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#525853] hover:bg-[#F2EDE4] rounded-lg cursor-pointer"
+                aria-label="Close menu"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
+
+            <nav className="grid grid-cols-2 gap-2">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium rounded-xl border transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0F3D2E] border-[#0F3D2E] text-[#FAF7F2]'
+                        : 'bg-white border-[#E5DDD0] text-[#262926] hover:bg-[#F2EDE4]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
             <button
               type="button"
-              onClick={() => void handleSignOut()}
-              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 border-t border-slate-100 pt-4"
+              onClick={handleResetDemo}
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-[#111211] bg-[#F2EDE4] hover:bg-[#E5DDD0] rounded-xl transition-colors cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
-              <span>Sign out</span>
+              <RotateCcw className="w-4 h-4" />
+              <span>Reset sample data</span>
             </button>
-          </aside>
+          </div>
         </div>
       ) : null}
 
       {/* Main content area */}
       <div className="flex-1 min-w-0 flex flex-col h-full">
-        <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg"
-              aria-label="Open navigation"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-2 text-sm truncate">
-              <span className="text-slate-500 hidden sm:inline truncate">
-                {workspace.storeName}
-              </span>
-              <span aria-hidden="true" className="text-slate-300 hidden sm:inline">
-                /
-              </span>
-              <span className="font-display font-semibold text-slate-900 whitespace-nowrap">
-                {TAB_TITLE[activeTab]}
-              </span>
-            </div>
+        <header className="h-14 shrink-0 bg-white border-b border-[#E5DDD0] px-4 lg:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm truncate min-w-0">
+            <Gem className="w-4 h-4 text-[#0F3D2E] md:hidden shrink-0" strokeWidth={1.75} />
+            <span className="font-display text-lg font-semibold text-[#111211] md:hidden whitespace-nowrap">
+              AI Sellesman
+            </span>
+            <span aria-hidden="true" className="text-[#D6CEC0] md:hidden">
+              /
+            </span>
+            <span className="text-[#7A7D78] hidden md:inline truncate">
+              {workspace.storeName}
+            </span>
+            <span aria-hidden="true" className="text-[#D6CEC0] hidden md:inline">
+              /
+            </span>
+            <span className="font-display text-lg font-semibold text-[#111211] whitespace-nowrap truncate">
+              {TAB_TITLE[activeTab]}
+            </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {activeTab === 'inbox' ? (
               <button
                 type="button"
                 onClick={() => setNewChatModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#FAF7F2] bg-[#0F3D2E] rounded-lg hover:bg-[#17523E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <MessageSquarePlus className="w-3.5 h-3.5" />
-                <span>Simulate message</span>
-              </button>
-            ) : !workspace.seededDemo && products.length === 0 ? (
-              <button
-                type="button"
-                onClick={() => void handleLoadDemo()}
-                disabled={seedingDemo}
-                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {seedingDemo ? 'Loading...' : 'Load sample store'}
+                <span className="hidden sm:inline">Simulate message</span>
+                <span className="sm:hidden">New chat</span>
               </button>
             ) : null}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden w-9 h-9 rounded-full overflow-hidden border border-[#E5DDD0] shrink-0 bg-[#F2EDE4] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D2E]"
+              aria-label="Open boutique menu"
+            >
+              <SafeImage
+                src={GENERATED_IMAGES.sellerAvatar}
+                alt={workspace.sellerName}
+                className="w-full h-full object-cover"
+              />
+            </button>
           </div>
         </header>
 
         <main
           className={`flex-1 min-h-0 ${
-            activeTab === 'inbox' ? 'flex flex-col overflow-hidden' : 'overflow-y-auto'
+            activeTab === 'inbox'
+              ? 'flex flex-col overflow-y-auto lg:overflow-hidden'
+              : 'overflow-y-auto'
           }`}
         >
           {activeTab === 'inbox' ? (
             <InboxView
-              uid={user.uid}
               workspace={workspace}
               products={products}
               conversations={conversations}
+              allMessages={allMessages}
               selectedConversationId={selectedConversationId}
               onSelectConversation={setSelectedConversationId}
-              onLoadDemo={() => void handleLoadDemo()}
-              seedingDemo={seedingDemo}
               onNavigateTab={(tab) => setActiveTab(tab)}
               newChatModalOpen={newChatModalOpen}
               onCloseNewChatModal={() => setNewChatModalOpen(false)}
             />
           ) : activeTab === 'products' ? (
-            <ProductsView
-              uid={user.uid}
-              workspace={workspace}
-              products={products}
-              onLoadDemo={() => void handleLoadDemo()}
-              seedingDemo={seedingDemo}
-            />
+            <ProductsView workspace={workspace} products={products} />
           ) : activeTab === 'orders' ? (
-            <OrdersView
-              uid={user.uid}
-              workspace={workspace}
-              orders={orders}
-              products={products}
-            />
+            <OrdersView workspace={workspace} orders={orders} products={products} />
           ) : activeTab === 'salesman' ? (
-            <SalesmanView uid={user.uid} workspace={workspace} products={products} />
+            <SalesmanView workspace={workspace} products={products} />
           ) : (
-            <ChannelsView uid={user.uid} channels={channels} />
+            <ChannelsView channels={channels} />
           )}
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden shrink-0 bg-white/95 backdrop-blur-md border-t border-[#E5DDD0] grid grid-cols-5 items-center pb-[env(safe-area-inset-bottom)]"
+        >
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`relative min-h-[56px] flex flex-col items-center justify-center gap-1 px-1 transition-colors cursor-pointer whitespace-nowrap ${
+                  isActive ? 'text-[#0F3D2E]' : 'text-[#7A7D78] hover:text-[#111211]'
+                }`}
+              >
+                <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.7} />
+                <span
+                  className={`text-[11px] leading-none tracking-tight ${
+                    isActive ? 'font-semibold' : 'font-medium'
+                  }`}
+                >
+                  {item.mobileLabel}
+                </span>
+                {item.id === 'inbox' && unreadCount > 0 ? (
+                  <span className="absolute top-1.5 right-3 text-[10px] font-semibold tabular-nums text-[#0F3D2E]">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

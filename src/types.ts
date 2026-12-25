@@ -24,8 +24,6 @@ export type MessageSender = 'customer' | 'ai_bot' | 'agent';
 
 export type NavTab = 'inbox' | 'products' | 'orders' | 'salesman' | 'channels';
 
-export const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
-
 export const LIMITS = {
   id: 128,
   storeName: 120,
@@ -53,7 +51,6 @@ export const LIMITS = {
 
 export interface Workspace {
   id: string;
-  ownerId: string;
   storeName: string;
   sellerName: string;
   currency: string;
@@ -64,13 +61,12 @@ export interface Workspace {
   returnPolicy: string;
   customInstructions: string;
   seededDemo: boolean;
-  createdAt?: unknown;
-  updatedAt?: unknown;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Product {
   id: string;
-  ownerId: string;
   name: string;
   sku: string;
   category: string;
@@ -82,13 +78,12 @@ export interface Product {
   objectionHandlers: string;
   imageUrl: string;
   active: boolean;
-  createdAt?: unknown;
-  updatedAt?: unknown;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Conversation {
   id: string;
-  ownerId: string;
   customerName: string;
   customerHandle: string;
   channel: Channel;
@@ -101,24 +96,22 @@ export interface Conversation {
   suggestedProductName: string;
   lastMessageText: string;
   unreadCount: number;
-  createdAt?: unknown;
-  updatedAt?: unknown;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface ChatMessage {
   id: string;
-  ownerId: string;
   conversationId: string;
   sender: MessageSender;
   text: string;
   persuasionStage: PersuasionStage;
   rationale: string;
-  createdAt?: unknown;
+  createdAt: number;
 }
 
 export interface SalesOrder {
   id: string;
-  ownerId: string;
   conversationId: string;
   customerName: string;
   customerContact: string;
@@ -130,20 +123,19 @@ export interface SalesOrder {
   deliveryAddress: string;
   status: OrderStatus;
   notes: string;
-  createdAt?: unknown;
-  updatedAt?: unknown;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface ChannelConfig {
   id: Channel;
-  ownerId: string;
   channel: Channel;
   accountHandle: string;
   autoReplyEnabled: boolean;
   replyDelaySec: number;
   businessHoursOnly: boolean;
   greetingTemplate: string;
-  updatedAt?: unknown;
+  updatedAt: number;
 }
 
 export interface AiReplyResponse {
@@ -185,9 +177,9 @@ export interface RecentWebhookEvent {
 }
 
 export const GENERATED_IMAGES = {
-  smartwatch: '/src/assets/images/product_smartwatch_1797937797543.jpg',
-  earbuds: '/src/assets/images/product_earbuds_1797937797374.jpg',
-  leatherBag: '/src/assets/images/product_leather_bag_1797937796173.jpg',
-  skincareSet: '/src/assets/images/product_skincare_set_1797937796798.jpg',
+  diamondRing: '/src/assets/images/jewel_diamond_ring_1798209123421.jpg',
+  goldNecklace: '/src/assets/images/jewel_gold_necklace_1798209123462.jpg',
+  emeraldEarrings: '/src/assets/images/jewel_emerald_earrings_1798209124063.jpg',
+  goldBangle: '/src/assets/images/jewel_gold_bangle_1798209124475.jpg',
   sellerAvatar: '/src/assets/images/avatar_seller_1797937797347.jpg',
 } as const;
